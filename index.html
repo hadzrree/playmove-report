@@ -62,9 +62,15 @@ table.spm th,table.spm td{border:1px solid #9aa; padding:6px 10px; text-align:le
 table.spm th{background:#EEF0FA; color:var(--navy);}
 table.spm input{width:70px; border:1px solid var(--line); border-radius:6px; padding:5px 8px; font-size:14px;}
 td.interp{font-weight:600; min-width:170px;}
-.toggle{display:inline-flex; border:2px solid var(--navy); border-radius:10px; overflow:hidden; margin-bottom:14px;}
+.toggle{display:inline-flex; border:2px solid var(--navy); border-radius:10px; overflow:hidden; margin-bottom:10px;}
 .toggle button{border:0; background:#fff; color:var(--navy); font-weight:700; padding:8px 18px; cursor:pointer; font-size:13.5px;}
 .toggle button.on{background:var(--navy); color:#fff;}
+.spm-subrow{display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;}
+.spm-subrow .lbl{font-size:12.5px; font-weight:700; color:var(--navy); margin-right:2px;}
+.spmforms{display:flex; flex-wrap:wrap; gap:6px;}
+.spmforms button{border:1.5px solid var(--line); background:#fff; color:var(--txt); border-radius:20px; padding:6px 13px; font-size:12.5px; font-weight:600; cursor:pointer;}
+.spmforms button.on{background:var(--navy); color:#fff; border-color:var(--navy);}
+.spminfo{background:#EEF0FA; border:1px solid #CFD5EE; color:var(--navy); border-radius:9px; padding:8px 12px; font-size:12.5px; margin:0 0 10px;}
 .warn{background:#FFF4E5; border:1px solid var(--o); color:#8A4B00; border-radius:9px; padding:9px 12px; font-size:13px; margin:8px 0;}
 .flag{background:#FDECEF; border:1px solid var(--coral); border-radius:10px; padding:12px 14px; margin-bottom:10px; font-size:13.5px;}
 .flag b{color:#B03A2E;}
@@ -264,14 +270,20 @@ footer.note{position:fixed; bottom:0; left:0; right:0; background:#fff; border-t
 <!-- ========== SCREEN 6 ========== -->
 <section class="screen" id="s6">
   <h2 class="title">6 · Sensory Processing Measure</h2>
-  <p class="sub">Enter T-scores from official WPS scoring. Labels &amp; colours are automatic — never manual.</p>
+  <p class="sub">Choose the WPS edition and age form used, then enter T-scores from official WPS scoring. Labels &amp; colours are automatic — never manual.</p>
   <div class="toggle" id="spmver">
-    <button data-v="SPM" class="on">SPM — Home Form</button><button data-v="SPM2">SPM-2 — Home Form</button>
+    <button type="button" data-v="SPM" class="on">SPM (1st Ed.)</button><button type="button" data-v="SPM2">SPM-2 (2nd Ed.)</button>
   </div>
+  <div class="spm-subrow">
+    <span class="lbl">Home / Caregiver Form:</span>
+    <div class="spmforms" id="spmform" role="radiogroup" aria-label="SPM age form"></div>
+  </div>
+  <div class="warn" id="spmagewarn" style="display:none"></div>
+  <div class="spminfo" id="spmageinfo" style="display:none"></div>
   <div class="card">
     <table class="spm"><thead><tr><th>Area</th><th>T-Score (40–80)</th><th>Interpretation</th></tr></thead>
     <tbody id="spmbody"></tbody></table>
-    <p class="hint" style="margin-top:8px">Blank = not administered. 40–59 Typical · 60–69 Some Problems / Moderate · 70–80 Definite Dysfunction / Severe.</p>
+    <p class="hint" id="spmhint" style="margin-top:8px">Blank = not administered. 40–59 Typical · 60–69 Some Problems · 70–80 Definite Dysfunction.</p>
   </div>
 </section>
 
@@ -480,10 +492,58 @@ const STRENGTHS = ["Affectionate & warm","Curious & explorative","Good visual le
 const INTERESTS = ["Vehicles","Animals","Music & songs","Water play","Books & pictures","Blocks & construction","Outdoor play","Screen & digital"];
 const SPM_SCALES = ["Social Participation","Vision","Hearing","Touch","Body Awareness","Balance & Motion","Planning & Ideas","Total Score"];
 const SPM2_SCALES = ["Social Participation","Vision","Hearing","Touch","Taste & Smell","Body Awareness","Balance & Motion","Planning & Ideas","Sensory Total"];
+const SPM_FORMS = {
+  SPM_P_HOME: {
+    id:"SPM_P_HOME", ver:"SPM", btn:"SPM-P · 2–5 years",
+    bar:"SPM-P Home Form (2–5 yrs)",
+    prose:"SPM-P Home Form (2–5 years)",
+    full:"Sensory Processing Measure–Preschool (SPM-P – Home Form, 2–5 years)",
+    minM:24, maxM:71
+  },
+  SPM_HOME: {
+    id:"SPM_HOME", ver:"SPM", btn:"SPM · 5–12 years",
+    bar:"SPM Home Form (5–12 yrs)",
+    prose:"SPM Home Form (5–12 years)",
+    full:"Sensory Processing Measure (SPM – Home Form, 5–12 years)",
+    minM:60, maxM:155
+  },
+  SPM2_INFANT: {
+    id:"SPM2_INFANT", ver:"SPM2", btn:"Infant · 4–9 months",
+    bar:"SPM-2 Infant Form (4–9 mos)",
+    prose:"SPM-2 Infant Form (4–9 months)",
+    full:"Sensory Processing Measure, Second Edition (SPM-2 – Infant Form, 4–9 months)",
+    minM:4, maxM:9
+  },
+  SPM2_TODDLER: {
+    id:"SPM2_TODDLER", ver:"SPM2", btn:"Toddler · 10–30 months",
+    bar:"SPM-2 Toddler Form (10–30 mos)",
+    prose:"SPM-2 Toddler Form (10–30 months)",
+    full:"Sensory Processing Measure, Second Edition (SPM-2 – Toddler Form, 10–30 months)",
+    minM:10, maxM:30
+  },
+  SPM2_PRESCHOOL: {
+    id:"SPM2_PRESCHOOL", ver:"SPM2", btn:"Preschool · 2–5 years",
+    bar:"SPM-2 Preschool Home Form (2–5 yrs)",
+    prose:"SPM-2 Preschool Home Form (2–5 years)",
+    full:"Sensory Processing Measure, Second Edition (SPM-2 – Preschool Home Form, 2–5 years)",
+    minM:24, maxM:71
+  },
+  SPM2_CHILD: {
+    id:"SPM2_CHILD", ver:"SPM2", btn:"Child · 5–12 years",
+    bar:"SPM-2 Child Home Form (5–12 yrs)",
+    prose:"SPM-2 Child Home Form (5–12 years)",
+    full:"Sensory Processing Measure, Second Edition (SPM-2 – Child Home Form, 5–12 years)",
+    minM:60, maxM:155
+  }
+};
+const SPM_FORMS_BY_VER = {
+  SPM:  ["SPM_P_HOME","SPM_HOME"],
+  SPM2: ["SPM2_INFANT","SPM2_TODDLER","SPM2_PRESCHOOL","SPM2_CHILD"]
+};
 const RSECTIONS = ["Occupational Profile of a Child","Parental Concern","General Observation","Sensory Integration and Postural Praxis Observations (ASI Framework)","Interpretation","Child's Strengths","Summary","Recommendation"];
 
 /* ================= STATE ================= */
-const S = {ver:"SPM", spm:{}, secs:{}, chips:{}, seg:{}, other:{}};
+const S = {ver:"SPM", spmForm:"SPM_HOME", spmVerManual:false, spmFormManual:false, spm:{}, secs:{}, chips:{}, seg:{}, other:{}};
 let cur = 1;
 
 /* ================= HELPERS ================= */
@@ -506,7 +566,10 @@ function s1Missing(){
   return m;
 }
 function phoneOk(v){ return /^[+]?[\d\s-]+$/.test(v) && (v.match(/\d/g)||[]).length>=9; }
-function spmInvalid(){ return Object.values(S.spm).some(v=>{const r=interp(v); return r&&r.err;}); }
+function spmScales(){ return S.ver==="SPM"?SPM_SCALES:SPM2_SCALES; }
+function spmForm(){ return SPM_FORMS[S.spmForm] || SPM_FORMS[S.ver==="SPM"?"SPM_HOME":"SPM2_CHILD"]; }
+function hasAnySpmScore(){ return spmScales().some(sc=>S.spm[sc]!==undefined && S.spm[sc]!==""); }
+function spmInvalid(){ return spmScales().some(sc=>{const r=interp(S.spm[sc]); return r&&r.err;}); }
 function screenComplete(i){
   switch(i){
     case 1: return s1Missing().length===0;
@@ -647,23 +710,131 @@ $("tphone").addEventListener("blur",e=>{
   e.target.classList.toggle("invalid", bad);
 });
 $("dob").addEventListener("change",calcAge);
-function calcAge(){
-  const d=new Date($("dob").value); if(isNaN(d)) return;
+$("doa").addEventListener("change",calcAge);
+function calcAgeParts(){
+  const d=new Date($("dob").value); if(isNaN(d)) return null;
   const now=new Date($("doa").value||Date.now());
   let y=now.getFullYear()-d.getFullYear(), m=now.getMonth()-d.getMonth();
   if(now.getDate()<d.getDate()) m--; if(m<0){y--;m+=12;}
-  $("age").value=`${y} years ${m} months`;
-  const months=y*12+m, w=$("agewarn");
+  return {y, m, months:y*12+m};
+}
+function ageMonths(){ const a=calcAgeParts(); return a?a.months:null; }
+function calcAge(){
+  const a=calcAgeParts(); if(!a) return;
+  $("age").value=`${a.y} years ${a.m} months`;
+  const months=a.months, w=$("agewarn");
   if(months<4){w.style.display="block"; w.textContent="⚠ Child is below the SPM age range (from 4 months). Screening can proceed; SPM scores cannot be interpreted.";}
+  else if(months>155){w.style.display="block"; w.textContent="⚠ Child is above 12 years (the SPM / SPM-2 Child Home Form covers up to 12 years). Screening can proceed; confirm age appropriateness before entering SPM scores.";}
   else w.style.display="none";
+  syncSpmForAge();
 }
 
 /* ================= SPM ================= */
-$("spmver").querySelectorAll("button").forEach(b=>b.onclick=()=>{
-  $("spmver").querySelectorAll("button").forEach(x=>x.classList.remove("on")); b.classList.add("on");
-  const old=S.ver; S.ver=b.dataset.v;
+function defaultSpmForm(ver, months){
+  if(ver==="SPM"){
+    if(months!==null && months<60) return "SPM_P_HOME";
+    return "SPM_HOME";
+  }
+  if(months!==null){
+    if(months<=9) return "SPM2_INFANT";
+    if(months<=23) return "SPM2_TODDLER";
+    if(months<=59) return "SPM2_PRESCHOOL";
+  }
+  return "SPM2_CHILD";
+}
+function syncSpmForAge(){
+  const months=ageMonths();
+  const prevVer=S.ver;
+  if(months!==null && !hasAnySpmScore()){
+    if(!S.spmVerManual){
+      S.ver = (months>=4 && months<24) ? "SPM2" : "SPM";
+    }
+    if(!S.spmFormManual){
+      S.spmForm = defaultSpmForm(S.ver, months);
+    }
+  }
+  if(!SPM_FORMS[S.spmForm] || SPM_FORMS[S.spmForm].ver!==S.ver){
+    S.spmForm = defaultSpmForm(S.ver, months);
+  }
+  renderSpmControls();
+  if(prevVer!==S.ver) buildSPM();
+  updateSpmAgeUI();
+  updateChildBar();
+}
+function setSpmVersion(ver, targetForm=null, manualForm=false){
+  const old=S.ver;
+  S.ver=ver; S.spmVerManual=true; S.spmFormManual=manualForm;
+  S.spmForm = (targetForm && SPM_FORMS[targetForm] && SPM_FORMS[targetForm].ver===ver)
+    ? targetForm : defaultSpmForm(ver, ageMonths());
+  renderSpmControls();
   if(old!==S.ver && Object.values(S.spm).some(v=>v!=="")) toast("Version changed — shared scale scores were kept. Please review each score against the correct form.", false);
   buildSPM();
+  updateSpmAgeUI();
+  updateChildBar();
+}
+function selectSpmForm(fid){
+  if(!SPM_FORMS[fid]) return;
+  S.spmForm=fid; S.spmFormManual=true;
+  renderSpmControls(); updateSpmAgeUI(); updateChildBar();
+}
+function renderSpmControls(){
+  $("spmver").querySelectorAll("button").forEach(x=>x.classList.toggle("on", x.dataset.v===S.ver));
+  const box=$("spmform"); box.innerHTML="";
+  SPM_FORMS_BY_VER[S.ver].forEach(fid=>{
+    const f=SPM_FORMS[fid], b=document.createElement("button");
+    b.type="button"; b.dataset.f=fid; b.textContent=f.btn;
+    b.setAttribute("role","radio");
+    const on = S.spmForm===fid;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-checked", on?"true":"false");
+    b.onclick=()=>selectSpmForm(fid);
+    box.appendChild(b);
+  });
+  const hint=$("spmhint");
+  if(hint){
+    hint.textContent = S.ver==="SPM"
+      ? "Blank = not administered. 40–59 Typical · 60–69 Some Problems · 70–80 Definite Dysfunction."
+      : "Blank = not administered. 40–59 Typical · 60–69 Moderate Difficulties · 70–80 Severe Difficulties.";
+  }
+}
+function updateSpmAgeUI(){
+  const warn=$("spmagewarn"), info=$("spmageinfo");
+  if(!warn || !info) return;
+  const months=ageMonths(), ageTxt=$("age").value||"", f=spmForm();
+  warn.style.display="none"; warn.innerHTML="";
+  info.style.display="none"; info.textContent="";
+  if(months===null) return;
+  if(months<4){
+    warn.style.display="block";
+    warn.textContent=`⚠ Child is ${ageTxt} — below the SPM / SPM-2 normative age range (starts at 4 months). Leave scores blank if not administered.`;
+    return;
+  }
+  if(S.ver==="SPM" && months<24){
+    const rec = months<=9 ? "SPM2_INFANT" : "SPM2_TODDLER";
+    const recLbl = months<=9 ? "SPM-2 Infant Form (4–9 mos)" : "SPM-2 Toddler Form (10–30 mos)";
+    warn.style.display="block";
+    warn.innerHTML=`⚠ Child is ${ageTxt}. SPM (1st Edition) starts at 2 years (SPM-P). For 4–30 months, use <b>SPM-2 Infant / Toddler</b>. <button type="button" class="btn ghost" style="padding:4px 10px;font-size:12px;margin-left:6px" onclick="setSpmVersion('SPM2','${rec}',true)">Switch to ${recLbl}</button>`;
+    return;
+  }
+  if(months<f.minM || months>f.maxM){
+    const recId=defaultSpmForm(S.ver, months), recF=SPM_FORMS[recId];
+    warn.style.display="block";
+    warn.innerHTML=`⚠ Child's age (${ageTxt}) is outside the standard range for <b>${f.prose}</b>. You can still enter scores if clinically appropriate`+
+      (recId!==f.id && months<=155 ? `, or <button type="button" class="btn ghost" style="padding:4px 10px;font-size:12px;margin-left:4px" onclick="selectSpmForm('${recId}')">Switch to ${recF.btn}</button>` : ".");
+    return;
+  }
+  if(S.ver==="SPM2" && months>=24 && months<=30){
+    info.style.display="block";
+    info.textContent=`ℹ Age ${ageTxt} falls in the WPS SPM-2 overlap band (24–30 months) — both Toddler (10–30 months) and Preschool (2–5 years) are valid; select the form matching your WPS scoring sheet.`;
+  } else if(months>=60 && months<=71){
+    info.style.display="block";
+    info.textContent = S.ver==="SPM"
+      ? `ℹ Age ${ageTxt} falls in the WPS overlap band (5 years) — both SPM-P (2–5 years) and SPM (5–12 years) are valid; select the form matching your WPS scoring sheet.`
+      : `ℹ Age ${ageTxt} falls in the WPS SPM-2 overlap band (5 years) — both Preschool (2–5 years) and Child (5–12 years) are valid; select the form matching your WPS scoring sheet.`;
+  }
+}
+$("spmver").querySelectorAll("button").forEach(b=>b.onclick=()=>{
+  setSpmVersion(b.dataset.v);
 });
 function interp(t){
   if(t===""||t==null||isNaN(t)) return null;
@@ -673,7 +844,7 @@ function interp(t){
   return {lbl:"Definite Dysfunction", lbl2:"Severe Difficulties", bg:"#FF0000", fg:"#fff"};
 }
 function buildSPM(){
-  const scales=S.ver==="SPM"?SPM_SCALES:SPM2_SCALES, tb=$("spmbody"); tb.innerHTML="";
+  const scales=spmScales(), tb=$("spmbody"); tb.innerHTML="";
   scales.forEach(sc=>{
     const tr=document.createElement("tr");
     const bold=sc.includes("Total")?"font-weight:700":"";
@@ -688,6 +859,7 @@ function buildSPM(){
     tb.appendChild(tr);
   });
 }
+renderSpmControls();
 buildSPM();
 
 /* ================= M5 — RULE-BASED SPM ENGINE (docs/07 §5–6) =================
@@ -748,7 +920,7 @@ function scaleEvidence(sc){ const m=SPM_MAP[sc]||{iv:[],asi:[]}, ev=[];
   m.asi.forEach(gt=>{ if(asiConcernItems(gt).length) ev.push("clinical observations of "+gt.toLowerCase()); });
   return ev; }
 function spmRanges(){ const red=[],amber=[],green=[];
-  (S.ver==="SPM"?SPM_SCALES:SPM2_SCALES).filter(s=>!s.includes("Total")).forEach(sc=>{
+  spmScales().filter(s=>!s.includes("Total")).forEach(sc=>{
     const r=interp(S.spm[sc]); if(!r||r.err) return;
     (+S.spm[sc]>=70?red:+S.spm[sc]>=60?amber:green).push(sc); });
   return {red,amber,green}; }
@@ -760,7 +932,7 @@ function mismatchCard(sc,msg,goScreen){
 }
 function consistencyFlags(){
   const fl=[];
-  Object.keys(SPM_MAP).forEach(sc=>{
+  spmScales().filter(sc=>SPM_MAP[sc]).forEach(sc=>{
     const v=+S.spm[sc]; if(!S.spm[sc]||isNaN(v)) return;
     const m=SPM_MAP[sc];
     const answered=m.iv.map(ivConcern).filter(x=>x!==null);
@@ -785,7 +957,7 @@ function buildReview(){
     ["3 · Parent Interview", Object.keys(S.seg).some(k=>k.startsWith("iv:"))],
     ["4 · General Observation", Object.keys(S.seg).some(k=>k.startsWith("gen:"))],
     ["5 · ASI Observation", Object.keys(S.seg).some(k=>k.startsWith("asi:"))],
-    ["6 · SPM", Object.values(S.spm).some(v=>v!=="")],
+    ["6 · SPM", spmScales().some(sc=>S.spm[sc]!==undefined && S.spm[sc]!=="")],
     ["7 · Strengths", sel("strengths").length>0]];
   $("completeness").innerHTML=done.map(([t,ok])=>`<div class="${ok?"ok":"warn"}" style="margin-bottom:8px">${ok?"✔":"◻"} ${t} — ${ok?"complete":"not filled (will be omitted or needs entry)"}</div>`).join("");
   const fl=consistencyFlags();
@@ -807,7 +979,7 @@ function buildReview(){
 }
 function buildFollowups(){
   const n=childName(), c=[];
-  Object.keys(SPM_MAP).forEach(sc=>{ const v=+S.spm[sc];
+  spmScales().filter(sc=>SPM_MAP[sc]).forEach(sc=>{ const v=+S.spm[sc];
     if(S.spm[sc] && !isNaN(v) && v>=70 && scaleEvidence(sc).length===0)
       c.push({src:"Ask the parent · Parent Interview", screen:3,
         gap:`SPM ${sc} is in the red range (T=${v}) but no matching concern was recorded in the interview or observations.`,
@@ -894,10 +1066,10 @@ function collectClinicalData(){
   add("ASI clinical observations (elaborate concerns only; do not mention 'Not assessed')",
     asi.join("\n\n")+(typicalGroups.length?`\n\nAge-appropriate / typical groups (summarise positively in one sentence): ${typicalGroups.join(", ")}`:""));
   // SPM
-  const scales=(S.ver==="SPM"?SPM_SCALES:SPM2_SCALES);
+  const scales=spmScales();
   const spm=scales.map(sc=>{const r=interp(S.spm[sc]); if(!r||r.err) return null;
     return `- ${sc}: T=${S.spm[sc]} (${S.ver==="SPM"?r.lbl:r.lbl2})`;}).filter(Boolean);
-  add(`SPM results (${S.ver}) — completed by ${($("informant").value||"caregiver")}`, spm.join("\n"));
+  add(`SPM results (${spmForm().prose}) — completed by ${($("informant").value||"caregiver")}`, spm.join("\n"));
   // strengths/interests
   if(sel("strengths").length) add("Strengths (bullet list in report)","- "+sel("strengths").join("\n- "));
   if(sel("interests").length) add("Interests (use as motivators in recommendations)","- "+sel("interests").join(", "));
@@ -950,9 +1122,11 @@ function viewPrompt(){
     <div style="padding:14px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px">
       <b style="color:var(--navy)">Prompt to be copied</b>
       <span style="font-size:12px;color:${leaks.length?'#B03A2E':'var(--teal)'}">${leaks.length?"⚠ contains: "+leaks.join(", "):"✔ no name, IC, DOB or contact details present"}</span>
-      <button class="btn ghost" style="margin-left:auto;padding:5px 12px" onclick="this.closest('div').parentElement.remove()">Close</button>
+      <button type="button" data-close class="btn ghost" style="margin-left:auto;padding:5px 12px">Close</button>
     </div>
     <textarea readonly style="flex:1;border:0;padding:16px;font-family:monospace;font-size:12px;line-height:1.5;white-space:pre-wrap">${txt.replace(/</g,"&lt;")}</textarea></div>`;
+  ov.querySelector("[data-close]").onclick=()=>ov.remove();
+  ov.addEventListener("click",e=>{ if(e.target===ov) ov.remove(); });
   document.body.appendChild(ov); promptModal=ov;
 }
 function copyPrompt(){
@@ -1015,11 +1189,11 @@ function insertReply(){
    left for the therapist to write — export stays blocked until they are. */
 function factList(a){ a=a.filter(Boolean); return a.length<=1?(a[0]||""):a.slice(0,-1).join(", ")+" and "+a[a.length-1]; }
 function spmFacts(){
-  const scales=(S.ver==="SPM"?SPM_SCALES:SPM2_SCALES);
+  const scales=spmScales();
   const rows=scales.map(sc=>{ const r=interp(S.spm[sc]); if(!r||r.err) return null;
     return `${sc}: T = ${S.spm[sc]} (${S.ver==="SPM"?r.lbl:r.lbl2})`; }).filter(Boolean);
   if(!rows.length) return "";
-  const form=`${S.ver==="SPM"?"SPM":"SPM-2"} Home Form`;
+  const form=spmForm().prose;
   const head=$("informant").value?`The ${form} was completed by the ${$("informant").value.toLowerCase()}.`:`${form}.`;
   return `${head} T-scores recorded: ${rows.join("; ")}.`;
 }
@@ -1132,7 +1306,7 @@ buildSections();
 function fmt(d){ if(!d) return "—"; return new Date(d).toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"}); }
 function buildReport(){
   const n=$("fullname").value||"—";
-  const scales=(S.ver==="SPM"?SPM_SCALES:SPM2_SCALES);
+  const scales=spmScales();
   const rows=scales.map(sc=>{
     const r=interp(S.spm[sc]); const bold=sc.includes("Total")?"font-weight:700":"";
     if(!r||r.err) return `<tr><td style="${bold}">${sc}</td><td>—</td><td style="color:#777">Not administered</td></tr>`;
@@ -1155,7 +1329,7 @@ function buildReport(){
     <div class="rpt">
       <p style="margin-top:14px">This report is based on the following assessments:</p>
       <ol style="margin:0 0 10px 30px">
-        <li><b>Sensory Processing Measure (${S.ver==="SPM"?"SPM":"SPM-2"} – Home Form)</b></li>
+        <li><b>${spmForm().full}</b></li>
         <li><b>Clinical observations</b>, including sensory processing, postural control, balance, coordination, and gross motor skills during play</li>
         <li><b>Caregiver Interview (Occupational Profile of a Child)</b></li>
       </ol>
@@ -1163,7 +1337,7 @@ function buildReport(){
       <h4>Parental Concern</h4><p>${(S.secs["Parental Concern"]||"—")}</p>
       <h4>General Observation</h4><p>${(S.secs["General Observation"]||"—")}</p>
       <h4>Sensory Integration and Postural Praxis Observations (ASI Framework)</h4><p>${(S.secs["Sensory Integration and Postural Praxis Observations (ASI Framework)"]||"—")}</p>
-      <table><caption>Sensory Processing Measure (${S.ver==="SPM"?"SPM":"SPM-2"} – Home Form)</caption>
+      <table><caption>${spmForm().full}</caption>
         <tr><th>Area</th><th>T-Score</th><th>Interpretation</th></tr>${rows}</table>
       <h4>Interpretation</h4><p>${(S.secs["Interpretation"]||"—")}</p>
       <h4>Child's Strengths</h4><ul>${(S.secs["Child's Strengths"]||"").split("\n").filter(x=>x.trim()).map(x=>`<li>${x.replace(/^•\s*/,"")}</li>`).join("")||"<li>—</li>"}</ul>
@@ -1189,7 +1363,7 @@ function exportGaps(){
   if(!Object.keys(S.seg).some(k=>k.startsWith("iv:"))) g.push("Screen 3 · parent interview (nothing answered)");
   if(!Object.keys(S.seg).some(k=>k.startsWith("gen:"))) g.push("Screen 4 · general observation (nothing rated)");
   if(!Object.entries(S.seg).some(([k,v])=>k.startsWith("asi:") && v!=="Not assessed")) g.push("Screen 5 · ASI observation (nothing rated)");
-  if(!Object.values(S.spm).some(v=>{const r=interp(v); return r&&!r.err;})) g.push("Screen 6 · SPM scores (the report states it is based on the SPM)");
+  if(!spmScales().some(sc=>{const r=interp(S.spm[sc]); return r&&!r.err;})) g.push(`Screen 6 · SPM scores (the report states it is based on the ${spmForm().prose})`);
   if(spmInvalid()) g.push("Screen 6 · an SPM score is outside 40–80");
   if(!sel("strengths").length) g.push("Screen 7 · at least one strength");
   RSECTIONS.forEach(t=>{ const v=(S.secs[t]||"").trim();
@@ -1215,7 +1389,7 @@ function showHelp(){
   ov.innerHTML=`<div style="background:#fff;border-radius:14px;max-width:640px;width:100%;max-height:88vh;overflow:auto">
     <div style="background:var(--navy);color:#fff;padding:14px 20px;display:flex;align-items:center;gap:10px;border-radius:14px 14px 0 0">
       <b style="font-size:16px">Quick start</b>
-      <button class="btn" style="margin-left:auto;background:var(--yellow);color:var(--navy);padding:6px 14px" onclick="this.closest('div').parentElement.remove()">Close</button>
+      <button type="button" data-close class="btn" style="margin-left:auto;background:var(--yellow);color:var(--navy);padding:6px 14px">Close</button>
     </div>
     <div style="padding:18px 22px;font-size:14px;line-height:1.6;color:var(--txt)">
       <p style="margin-bottom:10px">Complete the ten steps along the top. Your work <b>autosaves on this device</b> — if you close the tab, reopen the same link and choose <b>Resume</b>.</p>
@@ -1224,7 +1398,7 @@ function showHelp(){
         <li><b>Occupational Profile</b> — participation, concerns, family hopes.</li>
         <li><b>Parent Interview</b> — tap through the domains; skip any that don't apply. Tick any <b>red flags</b>.</li>
         <li><b>General</b> &amp; <b>ASI Observation</b> — rate what you saw; "Not assessed" is left out of the report.</li>
-        <li><b>SPM</b> — enter T-scores; colours and labels are automatic.</li>
+        <li><b>SPM</b> — pick the edition (SPM / SPM-2) and age form, then enter T-scores; colours and labels are automatic.</li>
         <li><b>Strengths</b> — pick at least one.</li>
         <li><b>AI Review</b> — checks completeness, flags contradictions, suggests up to two follow-ups.</li>
         <li><b>Generate</b> — copy the prompt into any AI assistant and paste the reply back, <i>or</i> use <b>Facts-only draft (no AI)</b>, which restates only what you recorded and leaves Summary and Recommendation for you. Every section is yours to edit.</li>
@@ -1239,6 +1413,8 @@ function showHelp(){
       <p style="font-size:13px;color:var(--muted)">When exporting, tick <b>"Background graphics"</b> in the print dialog so the SPM colours appear. For colour print, use Chrome or Edge on a laptop.</p>
       <p style="margin-top:12px"><button class="btn ghost" onclick="sendFeedback()">✉ Send pilot feedback</button></p>
     </div></div>`;
+  ov.querySelector("[data-close]").onclick=()=>ov.remove();
+  ov.addEventListener("click",e=>{ if(e.target===ov) ov.remove(); });
   document.body.appendChild(ov);
 }
 function sendFeedback(){
@@ -1251,6 +1427,12 @@ function startNew(){
   if(!confirm("Start a new report? This clears the current entries on this device. Your therapist details are kept.")) return;
   clearDraft();               // therapist name/MAHPC/contact persist under their own keys
   autosaveEnabled=false; location.reload();
+}
+function updateChildBar(){
+  const cb=$("childbar");
+  if(cur>1 && $("fullname").value){ cb.style.display="block";
+    cb.textContent=`${childName()} · ${$("age").value||"age —"} · ${S.seg.sex||"—"} · ${spmForm().bar}`; }
+  else cb.style.display="none";
 }
 /* ================= NAVIGATION ================= */
 function go(n){
@@ -1280,12 +1462,10 @@ function go(n){
     b.classList.toggle("done",  s!==n && comp);
     b.classList.toggle("part",  s!==n && !comp && visited.has(s));
   });
-  const cb=$("childbar");
-  if(n>1 && $("fullname").value){ cb.style.display="block";
-    cb.textContent=`${childName()} · ${$("age").value||"age —"} · ${S.seg.sex||"—"} · ${S.ver} Home Form`; }
-  else cb.style.display="none";
+  updateChildBar();
   $("backbtn").style.visibility=n===1?"hidden":"visible";
   $("nextbtn").style.display=n===10?"none":"inline-block";
+  if(n===6) updateSpmAgeUI();
   if(n===8) buildReview();
   if(n===9 && !S.secs["Interpretation"]){        // the recorded SPM scores only (22 Oct 2026)
     const auto=spmFacts();
@@ -1309,7 +1489,7 @@ function collectState(){
       fields["chk:"+el.id]=el.checked?"1":"";
     } else fields[el.id]=el.value;
   });
-  return { fields, seg:S.seg, spm:S.spm, ver:S.ver, secs:S.secs, other:S.other,
+  return { fields, seg:S.seg, spm:S.spm, ver:S.ver, spmForm:S.spmForm, spmVerManual:S.spmVerManual, spmFormManual:S.spmFormManual, secs:S.secs, other:S.other,
            chips:Object.fromEntries(Object.entries(S.chips).map(([k,v])=>[k,[...v]])), cur };
 }
 function applyState(st){
@@ -1342,9 +1522,14 @@ function applyState(st){
     const inp=el.querySelector("input"); if(inp){ inp.value=txt; S.other[elId]=txt; }
   });
   /* SPM */
-  S.ver=st.ver||"SPM"; S.spm=st.spm||{};
-  $("spmver").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.v===S.ver));
+  S.ver=st.ver||"SPM";
+  S.spmForm=(st.spmForm && SPM_FORMS[st.spmForm] && SPM_FORMS[st.spmForm].ver===S.ver) ? st.spmForm : defaultSpmForm(S.ver, ageMonths());
+  S.spmVerManual=!!st.spmVerManual;
+  S.spmFormManual=!!st.spmFormManual;
+  S.spm=st.spm||{};
+  renderSpmControls();
   buildSPM();
+  updateSpmAgeUI();
   /* generated sections */
   S.secs=st.secs||{}; buildSections();
   go(Math.min(st.cur||1,10));
